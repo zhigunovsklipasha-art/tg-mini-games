@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>html,body{margin:0;padding:0;background:#0b1020}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="640" height="360"></canvas>
+<script>
+(function () {
+  var W = 640, H = 360;
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+
+  // Фон
+  var bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#16204a');
+  bg.addColorStop(0.55, '#0b1020');
+  bg.addColorStop(1, '#070a17');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Дорога (перспектива)
+  var roadTop = 96, roadBot = H;
+  var topHalf = 34, botHalf = 250;
+  ctx.fillStyle = '#232b3d';
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - topHalf, roadTop);
+  ctx.lineTo(W / 2 + topHalf, roadTop);
+  ctx.lineTo(W / 2 + botHalf, roadBot);
+  ctx.lineTo(W / 2 - botHalf, roadBot);
+  ctx.closePath();
+  ctx.fill();
+
+  // Бордюры
+  function curb(xL, xR, y0, y1, seg) {
+    for (var i = 0; i < seg; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#e2e8f0' : '#ef4444';
+      var t0 = i / seg, t1 = (i + 1) / seg;
+      var yA = y0 + (y1 - y0) * t0, yB = y0 + (y1 - y0) * t1;
+      var lA = xL + (xR - xL) * t0, lB = xL + (xR - xL) * t1;
+      ctx.beginPath();
+      ctx.moveTo(lA, yA);
+      ctx.lineTo(lB, yB);
+      ctx.lineTo(lB + 9, yB);
+      ctx.lineTo(lA + 9, yA);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  curb(W / 2 - topHalf - 10, W / 2 - botHalf - 22, roadTop, roadBot, 9);
+  curb(W / 2 + topHalf, W / 2 + botHalf, roadTop, roadBot, 9);
+
+  // Разметка
+  ctx.fillStyle = 'rgba(226,232,240,0.8)';
+  for (var i = 0; i < 3; i++) {
+    var t = i / 3;
+    var y = roadTop + (roadBot - roadTop) * (0.18 + t * 0.26);
+    var hw = topHalf + (botHalf - topHalf) * (0.18 + t * 0.26);
+    var h = 12 + t * 22;
+    ctx.fillRect(W / 2 - 2.5, y, 5, h);
+    ctx.fillRect(W / 2 - hw + 2.5, y, 5, h);
+    ctx.fillRect(W / 2 + hw - 7.5, y, 5, h);
+  }
+
+  // Машина игрока
+  function car(cx, cy, w, h, color, flip) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (flip) ctx.rotate(Math.PI);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    rr(-w / 2 + 4, -h / 2 + 8, w, h, 14); ctx.fill();
+    ctx.fillStyle = '#0b0f18';
+    rr(-w / 2 - 5, -h / 2 + 16, 10, 22, 4); ctx.fill();
+    rr(w / 2 - 5, -h / 2 + 16, 10, 22, 4); ctx.fill();
+    rr(-w / 2 - 5, h / 2 - 38, 10, 22, 4); ctx.fill();
+    rr(w / 2 - 5, h / 2 - 38, 10, 22, 4); ctx.fill();
+    var g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    g.addColorStop(0, shade(color, -0.25));
+    g.addColorStop(0.45, color);
+    g.addColorStop(1, shade(color, -0.35));
+    ctx.fillStyle = g;
+    rr(-w / 2, -h / 2, w, h, 14); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    rr(-w / 2 + 7, -h / 2 + 7, 6, h - 14, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(10,20,40,0.88)';
+    rr(-w / 2 + 9, -h / 2 + 14, w - 18, 20, 6); ctx.fill();
+    rr(-w / 2 + 9, h / 2 - 38, w - 18, 18, 6); ctx.fill();
+    ctx.fillStyle = shade(color, 0.14);
+    rr(-w / 2 + 9, -h / 2 + 38, w - 18, 22, 6); ctx.fill();
+    ctx.fillStyle = '#fff7cc';
+    rr(-w / 2 + 7, -h / 2 + 3, 12, 7, 3); ctx.fill();
+    rr(w / 2 - 19, -h / 2 + 3, 12, 7, 3); ctx.fill();
+    ctx.fillStyle = '#ff4d4d';
+    rr(-w / 2 + 7, h / 2 - 9, 12, 6, 3); ctx.fill();
+    rr(w / 2 - 19, h / 2 - 9, 12, 6, 3); ctx.fill();
+    ctx.restore();
+  }
+
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function shade(hex, amt) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    if (amt >= 0) { r += (255 - r) * amt; g += (255 - g) * amt; b += (255 - b) * amt; }
+    else { r *= 1 + amt; g *= 1 + amt; b *= 1 + amt; }
+    return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+  }
+
+  // Встречные машины
+  car(W / 2 + 118, 232, 42, 76, '#f472b6', true);
+  car(W / 2 - 96, 196, 30, 54, '#fbbf24', true);
+
+  // Игрок
+  ctx.shadowColor = 'rgba(34,211,238,0.8)';
+  ctx.shadowBlur = 26;
+  car(W / 2 - 8, 288, 62, 112, '#22d3ee', false);
+  ctx.shadowBlur = 0;
+
+  // Скоростные полосы
+  ctx.strokeStyle = 'rgba(34,211,238,0.55)';
+  ctx.lineWidth = 3;
+  for (var s = 0; s < 5; s++) {
+    var x = 40 + s * 128;
+    ctx.beginPath();
+    ctx.moveTo(x, 120);
+    ctx.lineTo(x - 26, 190);
+    ctx.stroke();
+  }
+
+  // Заголовок
+  ctx.fillStyle = '#e8f6ff';
+  ctx.font = '800 42px "Segoe UI",system-ui,sans-serif';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('ГОНКИ', 34, 62);
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillRect(34, 74, 148, 5);
+})();
+</script>
+</body>
+</html>

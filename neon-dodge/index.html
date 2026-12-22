@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>Неоновый уклон — история одного полёта</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;overflow:hidden;background:#05060f}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color:#e8f6ff;-webkit-tap-highlight-color:transparent;
+    user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  }
+  #c{position:fixed;inset:0;display:block;touch-action:none}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:fixed;left:0;right:0;top:0;z-index:2;
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:start;
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 0;
+    pointer-events:none;
+  }
+  .value{
+    font-size:34px;font-weight:800;letter-spacing:1px;line-height:1;
+    color:#8ff8ff;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 12px rgba(56,242,255,.75),0 0 34px rgba(56,242,255,.35);
+  }
+  .label{margin-top:6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#5d7f99}
+  .label span{color:#8aa9bd}
+  .hud-mid{text-align:center}
+  #lives{display:flex;gap:7px;justify-content:center;padding-top:4px}
+  #lives i{font-style:normal;font-size:19px;color:#ff3ea5;text-shadow:0 0 10px rgba(255,62,165,.9);transition:color .2s}
+  #lives i.off{color:#242a3d;text-shadow:none}
+  .sector{margin-top:8px;font-size:10px;letter-spacing:2px;color:#4b6579;text-transform:uppercase;white-space:nowrap}
+  .hud-right{justify-self:end}
+  #mute{
+    pointer-events:auto;width:42px;height:42px;border-radius:50%;
+    border:1px solid #1d3346;background:rgba(12,22,34,.6);color:#8ff8ff;
+    font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(6px);
+  }
+  #mute:active{transform:scale(.94)}
+
+  /* ---------- сюжетная строка ---------- */
+  #story{
+    position:fixed;left:50%;z-index:2;pointer-events:none;text-align:center;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+    width:min(520px,calc(100% - 32px));
+    padding:14px 18px;border-radius:16px;
+    background:rgba(5,8,16,.6);border:1px solid rgba(56,242,255,.14);
+    backdrop-filter:blur(5px);
+    transform:translate(-50%,14px);opacity:0;
+    transition:opacity .5s ease,transform .5s ease;
+  }
+  #story.show{opacity:1;transform:translate(-50%,0)}
+  #story .st-title{font-size:12px;letter-spacing:3px;color:#38f2ff;text-transform:uppercase;margin-bottom:6px;text-shadow:0 0 12px rgba(56,242,255,.6)}
+  #story .st-text{font-size:14px;line-height:1.45;color:#c9dcec;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+
+  /* ---------- оверлей ---------- */
+  #overlay{
+    position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(ellipse at center,rgba(5,6,15,.5),rgba(5,6,15,.92));
+    backdrop-filter:blur(3px);
+    opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s;
+  }
+  #overlay.show{opacity:1;visibility:visible}
+  .card{
+    width:min(430px,100%);text-align:center;padding:32px 26px 26px;border-radius:24px;
+    border:1px solid rgba(56,242,255,.22);background:rgba(9,14,26,.87);
+    box-shadow:0 0 0 1px rgba(255,255,255,.03),0 24px 70px rgba(0,0,0,.7),inset 0 0 60px rgba(56,242,255,.07);
+    transform:translateY(12px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.2,1);
+  }
+  #overlay.show .card{transform:none}
+  .tag{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#5d7f99;margin-bottom:10px}
+  h1{
+    margin:0 0 16px;font-size:clamp(26px,8vw,36px);line-height:1.06;letter-spacing:3px;font-weight:900;
+    background:linear-gradient(180deg,#c9fdff,#38f2ff 45%,#ff3ea5);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(56,242,255,.35));
+  }
+  p{margin:0 0 16px;font-size:14px;line-height:1.55;color:#9db6c9}
+  p b{color:#e8f6ff;font-weight:600}
+  .hint-text{font-size:12px;line-height:1.5;color:#6f8ba0;margin-bottom:20px}
+  .final{display:none;margin:0 0 20px;padding:12px 2px;border-top:1px solid #17263a;border-bottom:1px solid #17263a}
+  .final.on{display:block}
+  .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#7e9bb0;padding:5px 0;letter-spacing:1px;text-transform:uppercase}
+  .row b{color:#8ff8ff;font-size:20px;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(56,242,255,.6)}
+  .btn{
+    width:100%;padding:16px;border:0;border-radius:14px;cursor:pointer;
+    font-size:16px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#031018;
+    background:linear-gradient(180deg,#7ef9ff,#22c9e6);
+    box-shadow:0 10px 30px rgba(34,201,230,.35),0 0 24px rgba(56,242,255,.35);
+    transition:transform .12s,box-shadow .2s;
+  }
+  .btn:active{transform:translateY(2px);box-shadow:0 4px 14px rgba(34,201,230,.3)}
+  .btn-ghost{
+    margin-top:10px;background:transparent;color:#8ff8ff;border:1px solid rgba(56,242,255,.35);
+    box-shadow:none;font-size:13px;padding:13px;
+  }
+  .keys{display:flex;gap:8px;justify-content:center;margin-top:16px;font-size:11px;color:#4b6579;letter-spacing:1px}
+  .keys span{border:1px solid #1d3346;border-radius:6px;padding:3px 8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div>
+    <div class="value" id="score">0</div>
+    <div class="label">рекорд <span id="best">0</span></div>
+  </div>
+  <div class="hud-mid">
+    <div id="lives"></div>
+    <div class="sector" id="sector"></div>
+  </div>
+  <div class="hud-right">
+    <button id="mute" aria-label="Звук">🔊</button>
+  </div>
+</div>
+
+<div id="story">
+  <div class="st-title" id="storyTitle"></div>
+  <div class="st-text" id="storyText"></div>
+</div>
+
+<div id="overlay" class="show">
+  <div class="card">
+    <div class="tag">история одного полёта</div>
+    <h1 id="ovTitle">НЕОНОВЫЙ<br>УКЛОН</h1>
+    <p id="ovText">Станция «Маяк» падает в чёрную дыру. Ты — последний пилот на орбите, и в трюме у тебя ядро памяти <b>«Искра»</b>: сознания тысячи людей. Доведи его до спасательного корабля <b>«Аврора»</b>.</p>
+    <p class="hint-text" id="ovHint">Веди корабль пальцем или мышью. Уклоняйся от обломков, собирай энергию и сердца.</p>
+    <div class="final" id="final">
+      <div class="row"><span>Счёт</span><b id="fScore">0</b></div>
+      <div class="row"><span>Рекорд</span><b id="fBest">0</b></div>
+    </div>
+    <button class="btn" id="play">Начать полёт</button>
+    <button class="btn btn-ghost" id="endless" hidden>Бесконечный режим</button>
+    <div class="keys"><span>свайп</span><span>мышь</span><span>← ↑ ↓ →</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ сюжет ============ */
+  var WIN_TIME = 80;
+  var STORY = [
+    { t: 0,  title: 'Сектор 1 · Обломки «Маяка»',   text: 'Станция гибнет. Ты уходишь последним — с ядром «Искра» на борту.' },
+    { t: 14, title: 'Сектор 2 · Мусорный пояс',     text: 'На орбите ждёт «Аврора». Ей нужно ядро, а тебе — не разбиться.' },
+    { t: 28, title: 'Сектор 3 · Метеорный шторм',   text: 'Радар захлёбывается помехами. Веди корабль по приборам, пилот.' },
+    { t: 44, title: 'Сектор 4 · Край воронки',      text: 'Чёрная дыра тянет вниз. «Искра» теплеет в трюме — она жива.' },
+    { t: 60, title: 'Сектор 5 · Последний рывок',   text: 'Огни «Авроры» уже на горизонте. Ещё немного!' }
+  ];
+  var FAIL = [
+    '«Искра» сгорела в обломках «Маяка».',
+    'Ядро утонуло в мусорном поясе.',
+    'Метеорный шторм оказался сильнее.',
+    'Воронка не отпустила корабль.',
+    '«Аврора» так и не дождалась тебя.'
+  ];
+
+  /* ============ утилиты ============ */
+  var TAU = Math.PI * 2;
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpAngle(a, b, t) {
+    var d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    return a + d * t;
+  }
+
+  /* ============ DOM ============ */
+  var canvas = document.getElementById('c');
+  var ctx = canvas.getContext('2d');
+  var elScore = document.getElementById('score');
+  var elBest = document.getElementById('best');
+  var elLives = document.getElementById('lives');
+  var elSector = document.getElementById('sector');
+  var elStory = document.getElementById('story');
+  var elStoryTitle = document.getElementById('storyTitle');
+  var elStoryText = document.getElementById('storyText');
+  var elOverlay = document.getElementById('overlay');
+  var elTitle = document.getElementById('ovTitle');
+  var elText = document.getElementById('ovText');
+  var elHint = document.getElementById('ovHint');
+  var elFinal = document.getElementById('final');
+  var elFScore = document.getElementById('fScore');
+  var elFBest = document.getElementById('fBest');
+  var elPlay = document.getElementById('play');
+  var elEndless = document.getElementById('endless');
+  var elMute = document.getElementById('mute');
+
+  /* ============ состояние ============ */
+  var W = 0, H = 0, MIN = 0, DPR = 1;
+  var state = 'menu';                 // menu | play | over | win
+  var player = null, target = { x: 0, y: 0 };
+  var trail = [];
+  var asteroids = [], pickups = [], parts = [], stars = [];
+  var score = 0, lives = 3, elapsed = 0, invuln = 0, shake = 0;
+  var spawnTimer = 0, orbTimer = 0, heartTimer = 0;
+  var sectorIndex = -1, endless = false, toastTimer = 0;
+  var keys = {};
+  var best = 0, muted = false, last = 0;
+  var bgGrad = null, vignette = null;
+
+  try { best = parseInt(localStorage.getItem('neon-dodge-best'), 10) || 0; } catch (e) { best = 0; }
+
+  /* ============ Telegram Mini App ============ */
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  var BEST_KEY = 'neon-dodge-best';
+
+  function haptic(kind) {
+    if (!tg || !tg.HapticFeedback) return;
+    try {
+      if (kind === 'error') tg.HapticFeedback.notificationOccurred('error');
+      else if (kind === 'success') tg.HapticFeedback.notificationOccurred('success');
+      else if (kind === 'warning') tg.HapticFeedback.notificationOccurred('warning');
+      else if (kind === 'medium') tg.HapticFeedback.impactOccurred('medium');
+      else if (kind === 'light') tg.HapticFeedback.impactOccurred('light');
+      else tg.HapticFeedback.selectionChanged();
+    } catch (e) {}
+  }
+
+  function backButton(show) {
+    if (!tg || !tg.BackButton) return;
+    try { if (show) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {}
+  }
+
+  function initTelegram() {
+    if (!tg) return;
+    try {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#05060f');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#05060f');
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.BackButton) {
+        tg.BackButton.onClick(function () {
+          if (state === 'play') pause();
+          else if (state === 'paused') resume();
+          else if (tg.close) tg.close();
+        });
+      }
+    } catch (e) {}
+  }
+
+  // Рекорд: Telegram CloudStorage, запасной вариант — localStorage
+  function loadBest() {
+    if (!tg || !tg.initData || !tg.CloudStorage || !tg.CloudStorage.getItem) return;
+    try {
+      tg.CloudStorage.getItem(BEST_KEY, function (err, value) {
+        var n = parseInt(value, 10);
+        if (!err && isFinite(n) && n > best) { best = n; updateScore(); }
+      });
+    } catch (e) {}
+  }
+
+  function saveBestValue(v) {
+    try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) {}
+    if (tg && tg.initData && tg.CloudStorage && tg.CloudStorage.setItem) {
+      try { tg.CloudStorage.setItem(BEST_KEY, String(v), function () {}); } catch (e) {}
+    }
+  }
+
+  /* ============ звук (Web Audio, без файлов) ============ */
+  var actx = null;
+  function audioOn() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { try { actx = new AC(); } catch (e) { actx = null; } }
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+  }
+  function sfx(freq, dur, type, vol) {
+    if (muted || !actx) return;
+    var t = actx.currentTime;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.55), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  /* ============ размеры / фон ============ */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    MIN = Math.min(W, H);
+
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#070a18');
+    bgGrad.addColorStop(0.55, '#05060f');
+    bgGrad.addColorStop(1, '#0a0616');
+
+    vignette = ctx.createRadialGradient(W / 2, H / 2, MIN * 0.22, W / 2, H / 2, MIN * 0.85);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.55)');
+
+    buildStars();
+
+    if (player) {
+      player.x = clamp(player.x, 0, W);
+      player.y = clamp(player.y, 0, H);
+      target.x = clamp(target.x, 0, W);
+      target.y = clamp(target.y, 0, H);
+    }
+  }
+
+  function buildStars() {
+    stars = [];
+    var n = clamp(Math.round((W * H) / 9000), 60, 220);
+    for (var i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: rand(0.4, 1.6),
+        a: rand(0.15, 0.8),
+        s: rand(6, 34),
+        ph: Math.random() * TAU
+      });
+    }
+  }
+
+  /* ============ сюжетные вставки ============ */
+  function showStory(idx) {
+    var s = STORY[idx];
+    elStoryTitle.textContent = s.title;
+    elStoryText.textContent = s.text;
+    elSector.textContent = 'Сектор ' + (idx + 1) + ' / ' + STORY.length;
+    elStory.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { elStory.classList.remove('show'); }, 5200);
+  }
+
+  function hideStory() {
+    clearTimeout(toastTimer);
+    elStory.classList.remove('show');
+  }
+
+  /* ============ игровой цикл: данные ============ */
+  function reset() {
+    player = { x: W / 2, y: H * 0.78, ang: -Math.PI / 2, r: Math.max(11, MIN * 0.021) };
+    target.x = player.x;
+    target.y = player.y;
+    trail = [];
+    asteroids = [];
+    pickups = [];
+    parts = [];
+    score = 0;
+    lives = 3;
+    elapsed = 0;
+    invuln = 0;
+    shake = 0;
+    spawnTimer = 0.8;
+    orbTimer = 1.4;
+    heartTimer = 14;
+    sectorIndex = -1;
+    endless = false;
+    drawLives();
+    updateScore();
+    elSector.textContent = 'Сектор 1 / ' + STORY.length;
+    elEndless.hidden = true;
+  }
+
+  function drawLives() {
+    var html = '';
+    for (var i = 0; i < 3; i++) html += '<i class="' + (i < lives ? '' : 'off') + '">♥</i>';
+    elLives.innerHTML = html;
+  }
+
+  function updateScore() {
+    elScore.textContent = Math.floor(score);
+    elBest.textContent = best;
+  }
+
+  function saveBest() {
+    if (Math.floor(score) > best) {
+      best = Math.floor(score);
+      saveBestValue(best);
+    }
+    updateScore();
+  }
+
+  function start() {
+    audioOn();
+    hideStory();
+    reset();
+    state = 'play';
+    last = 0;
+    elOverlay.classList.remove('show');
+    backButton(true);
+    sfx(520, 0.18, 'triangle', 0.08);
+    haptic('medium');
+  }
+
+  function pause() {
+    if (state !== 'play') return;
+    state = 'paused';
+    elTitle.innerHTML = 'ПАУЗА';
+    elText.innerHTML = 'Корабль замер в тени. Продолжим полёт?';
+    elHint.hidden = true;
+    elFinal.classList.remove('on');
+    elPlay.textContent = 'Продолжить';
+    elEndless.hidden = true;
+    elOverlay.classList.add('show');
+    sfx(240, 0.2, 'triangle', 0.07);
+    haptic('warning');
+  }
+
+  function resume() {
+    if (state !== 'paused') return;
+    state = 'play';
+    last = 0;
+    elOverlay.classList.remove('show');
+    backButton(true);
+    sfx(520, 0.18, 'triangle', 0.08);
+  }
+
+  function gameOver() {
+    state = 'over';
+    trail = [];
+    hideStory();
+    saveBest();
+    elTitle.innerHTML = 'ИГРА<br>ОКОНЧЕНА';
+    elText.innerHTML = FAIL[clamp(sectorIndex, 0, FAIL.length - 1)] + '<br>Но «Искра» всё ещё ждёт своего пилота.';
+    elHint.hidden = true;
+    elFinal.classList.add('on');
+    elFScore.textContent = Math.floor(score);
+    elFBest.textContent = best;
+    elPlay.textContent = 'Ещё раз';
+    elEndless.hidden = true;
+    elOverlay.classList.add('show');
+    sfx(180, 0.5, 'sawtooth', 0.1);
+    backButton(false);
+    haptic('error');
+  }
+
+  function victory() {
+    state = 'win';
+    hideStory();
+    saveBest();
+    elTitle.innerHTML = 'СПАСЕНИЕ';
+    elText.innerHTML = '«Искра» доставлена на «Аврору».<br>Тысяча жизней с «Маяка» получит второй шанс.<br>Ты — герой, пилот.';
+    elHint.hidden = true;
+    elFinal.classList.add('on');
+    elFScore.textContent = Math.floor(score);
+    elFBest.textContent = best;
+    elPlay.textContent = 'Ещё раз';
+    elEndless.hidden = false;
+    elSector.textContent = 'Цель достигнута';
+    elOverlay.classList.add('show');
+    sfx(660, 0.25, 'triangle', 0.1);
+    setTimeout(function () { sfx(880, 0.35, 'triangle', 0.1); }, 160);
+    backButton(false);
+    haptic('success');
+  }
+
+  function continueEndless() {
+    endless = true;
+    state = 'play';
+    invuln = 2;
+    last = 0;
+    elSector.textContent = 'Бесконечный режим';
+    elOverlay.classList.remove('show');
+    backButton(true);
+    sfx(520, 0.18, 'triangle', 0.08);
+  }
+
+  /* ============ создание объектов ============ */
+  function spawnAsteroid(t) {
+    var r = MIN * rand(0.017, 0.042);
+    var n = 7 + ((Math.random() * 4) | 0);
+    var verts = [];
+    for (var i = 0; i < n; i++) verts.push(rand(0.74, 1.16));
+    var room = Math.max(1, W - r * 2 - 8);
+    asteroids.push({
+      x: r + 4 + Math.random() * room,
+      y: -r - 24,
+      r: r,
+      vx: rand(-0.045, 0.045) * MIN,
+      vy: MIN * lerp(0.20, 0.50, t) * rand(0.85, 1.25),
+      rot: Math.random() * TAU,
+      vr: rand(-1.6, 1.6),
+      verts: verts,
+      n: n
+    });
+  }
+
+  function spawnPickup(kind) {
+    var r = MIN * (kind === 'heart' ? 0.019 : 0.014);
+    var room = Math.max(1, W - r * 2 - 12);
+    pickups.push({
+      kind: kind,
+      x: r + 6 + Math.random() * room,
+      y: -r - 20,
+      r: r,
+      vy: MIN * (kind === 'heart' ? 0.13 : 0.17),
+      ph: Math.random() * TAU
+    });
+  }
+
+  function burst(x, y, color, n, speed) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * TAU, s = rand(speed * 0.25, speed);
+      parts.push({
+        x: x, y: y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        life: rand(0.35, 0.8),
+        r: rand(1.2, 3.4),
+        color: color
+      });
+    }
+  }
+
+  /* ============ обновление ============ */
+  function step(dt) {
+    if (state === 'paused') return;
+    var i, s;
+
+    for (i = 0; i < stars.length; i++) {
+      s = stars[i];
+      s.y += s.s * dt * 0.5;
+      if (s.y > H + 3) { s.y = -3; s.x = Math.random() * W; }
+    }
+
+    updatePlayer(dt);
+
+    if (state === 'play') {
+      elapsed += dt;
+      score += dt * 12;
+      if (invuln > 0) invuln -= dt;
+
+      var t = Math.min(1, elapsed / 90);
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnTimer = lerp(1.05, 0.36, t) * rand(0.8, 1.2);
+        spawnAsteroid(t);
+        if (t > 0.5 && Math.random() < 0.3) spawnAsteroid(t);
+      }
+
+      orbTimer -= dt;
+      if (orbTimer <= 0) {
+        orbTimer = rand(1.4, 2.6);
+        spawnPickup('orb');
+      }
+
+      heartTimer -= dt;
+      if (heartTimer <= 0) {
+        heartTimer = rand(12, 18);
+        spawnPickup(lives < 3 ? 'heart' : 'orb');
+      }
+
+      if (!endless) {
+        var idx = 0;
+        for (i = 0; i < STORY.length; i++) if (elapsed >= STORY[i].t) idx = i;
+        if (idx !== sectorIndex) {
+          sectorIndex = idx;
+          showStory(idx);
+        }
+        if (elapsed >= WIN_TIME) victory();
+      }
+
+      updateScore();
+    } else if (state === 'menu') {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnTimer = rand(0.9, 1.8);
+        spawnAsteroid(0);
+      }
+    }
+
+    updateEntities(dt);
+    updateParts(dt);
+
+    if (shake > 0) shake = Math.max(0, shake - dt * 55);
+  }
+
+  function updatePlayer(dt) {
+    var kx = 0, ky = 0;
+    if (keys['arrowleft'] || keys['a'] || keys['ф']) kx -= 1;
+    if (keys['arrowright'] || keys['d'] || keys['в']) kx += 1;
+    if (keys['arrowup'] || keys['w'] || keys['ц']) ky -= 1;
+    if (keys['arrowdown'] || keys['s'] || keys['ы']) ky += 1;
+
+    if (kx || ky) {
+      var len = Math.sqrt(kx * kx + ky * ky) || 1;
+      var sp = MIN * 1.5;
+      target.x += (kx / len) * sp * dt;
+      target.y += (ky / len) * sp * dt;
+    }
+
+    var pad = player.r + 4;
+    target.x = clamp(target.x, pad, W - pad);
+    target.y = clamp(target.y, pad, H - pad);
+
+    var k = 1 - Math.exp(-16 * dt);
+    var nx = lerp(player.x, target.x, k);
+    var ny = lerp(player.y, target.y, k);
+    var dx = nx - player.x, dy = ny - player.y;
+    player.x = nx;
+    player.y = ny;
+
+    if (dx * dx + dy * dy > 0.4) {
+      player.ang = lerpAngle(player.ang, Math.atan2(dy, dx) + Math.PI / 2, 1 - Math.exp(-14 * dt));
+    }
+
+    trail.push({ x: player.x, y: player.y });
+    if (trail.length > 16) trail.shift();
+  }
+
+  function hitPlayer(x, y, r) {
+    var dx = x - player.x, dy = y - player.y;
+    var rr = r + player.r * 0.72;
+    return dx * dx + dy * dy < rr * rr;
+  }
+
+  function damage() {
+    lives--;
+    invuln = 1.5;
+    shake = 16;
+    burst(player.x, player.y, '#ff3ea5', 26, 260);
+    drawLives();
+    sfx(120, 0.3, 'square', 0.12);
+    haptic('medium');
+    if (lives <= 0) gameOver();
+  }
+
+  function updateEntities(dt) {
+    var i, a, p, dx, dy, rr;
+
+    for (i = asteroids.length - 1; i >= 0; i--) {
+      a = asteroids[i];
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.rot += a.vr * dt;
+
+      if (a.x < a.r) { a.x = a.r; a.vx = Math.abs(a.vx); }
+      if (a.x > W - a.r) { a.x = W - a.r; a.vx = -Math.abs(a.vx); }
+
+      if (a.y - a.r > H + 40) { asteroids.splice(i, 1); continue; }
+
+      if (state === 'play' && invuln <= 0 && hitPlayer(a.x, a.y, a.r * 0.86)) {
+        asteroids.splice(i, 1);
+        damage();
+      }
+    }
+
+    for (i = pickups.length - 1; i >= 0; i--) {
+      p = pickups[i];
+      p.ph += dt * 3;
+      p.y += p.vy * dt;
+      p.x += Math.sin(p.ph) * MIN * 0.06 * dt;
+
+      if (p.y - p.r > H + 30) { pickups.splice(i, 1); continue; }
+
+      if (state === 'play') {
+        dx = p.x - player.x;
+        dy = p.y - player.y;
+        rr = p.r + player.r * 0.9;
+        if (dx * dx + dy * dy < rr * rr) {
+          pickups.splice(i, 1);
+          if (p.kind === 'heart') {
+            if (lives < 3) { lives++; drawLives(); }
+            score += 100;
+            burst(p.x, p.y, '#ff3ea5', 22, 220);
+            sfx(760, 0.18, 'sine', 0.1);
+            haptic('light');
+          } else {
+            score += 50;
+            burst(p.x, p.y, '#38f2ff', 16, 200);
+            sfx(980, 0.12, 'sine', 0.08);
+            haptic('light');
+          }
+        }
+      }
+    }
+  }
+
+  function updateParts(dt) {
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.life -= dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= (1 - 2.2 * dt);
+      p.vy *= (1 - 2.2 * dt);
+    }
+  }
+
+  /* ============ отрисовка ============ */
+  function draw(now) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    var sx = 0, sy = 0;
+    if (shake > 0.2) { sx = rand(-shake, shake); sy = rand(-shake, shake); }
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    drawStars(now);
+    if (state !== 'over') drawTrail();
+    drawAsteroids();
+    drawPickups();
+    drawParts();
+    if (state !== 'over') drawPlayer(now);
+
+    ctx.restore();
+
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawStars(now) {
+    ctx.fillStyle = '#9fe9ff';
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      ctx.globalAlpha = s.a * (0.55 + 0.45 * Math.sin(now * 0.0016 + s.ph));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTrail() {
+    for (var i = 0; i < trail.length; i++) {
+      var t = i / trail.length;
+      ctx.globalAlpha = t * 0.4;
+      ctx.fillStyle = '#38f2ff';
+      ctx.beginPath();
+      ctx.arc(trail[i].x, trail[i].y, player.r * (0.2 + t * 0.5), 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawAsteroids() {
+    for (var i = 0; i < asteroids.length; i++) {
+      var a = asteroids[i];
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.rot);
+      ctx.beginPath();
+      for (var j = 0; j < a.n; j++) {
+        var ang = (j / a.n) * TAU;
+        var rr = a.r * a.verts[j];
+        var px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(88,110,150,0.20)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(140,170,215,0.85)';
+      ctx.shadowColor = 'rgba(120,160,220,0.8)';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawPickups() {
+    for (var i = 0; i < pickups.length; i++) {
+      var p = pickups[i];
+      var pulse = 1 + Math.sin(p.ph) * 0.12;
+
+      if (p.kind === 'heart') {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = (p.r * 2.4) + 'px system-ui,-apple-system,sans-serif';
+        ctx.fillStyle = '#ff6fb8';
+        ctx.shadowColor = '#ff3ea5';
+        ctx.shadowBlur = 20;
+        ctx.fillText('♥', p.x, p.y);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * pulse, 0, TAU);
+        ctx.fillStyle = 'rgba(56,242,255,0.28)';
+        ctx.shadowColor = '#38f2ff';
+        ctx.shadowBlur = 20;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#b6fcff';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 0.38, 0, TAU);
+        ctx.fillStyle = '#eaffff';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawParts() {
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      ctx.globalAlpha = clamp(p.life / 0.8, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPlayer(now) {
+    var r = player.r;
+    var blink = invuln > 0 ? (0.35 + 0.65 * Math.abs(Math.sin(now * 0.02))) : 1;
+
+    ctx.save();
+    ctx.globalAlpha = blink;
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.ang);
+
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.55);
+    ctx.lineTo(r * 0.95, r * 1.05);
+    ctx.lineTo(0, r * 0.55);
+    ctx.lineTo(-r * 0.95, r * 1.05);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56,242,255,0.22)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#8ff8ff';
+    ctx.shadowColor = '#38f2ff';
+    ctx.shadowBlur = 22;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.35, r * 0.6);
+    ctx.lineTo(0, r * 1.5 + Math.sin(now * 0.03) * r * 0.35);
+    ctx.lineTo(r * 0.35, r * 0.6);
+    ctx.strokeStyle = 'rgba(255,62,165,0.9)';
+    ctx.shadowColor = '#ff3ea5';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+
+    ctx.restore();
+
+    if (invuln > 0) {
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, r * 1.95, 0, TAU);
+      ctx.strokeStyle = 'rgba(255,62,165,' + (0.2 + 0.35 * Math.abs(Math.sin(now * 0.01))) + ')';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  /* ============ цикл ============ */
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!last) last = now;
+    var dt = (now - last) / 1000;
+    last = now;
+    if (dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+
+    step(dt);
+    draw(now);
+  }
+
+  /* ============ ввод ============ */
+  function setTarget(e) {
+    var rect = canvas.getBoundingClientRect();
+    target.x = clamp(e.clientX - rect.left, 0, W);
+    target.y = clamp(e.clientY - rect.top, 0, H);
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    audioOn();
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    setTarget(e);
+  });
+  canvas.addEventListener('pointermove', function (e) { setTarget(e); });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  window.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === ' ' || k === 'enter') {
+      if (state === 'paused') { e.preventDefault(); resume(); }
+      else if (state !== 'play') { e.preventDefault(); start(); }
+    }
+    if (k === 'm') toggleMute();
+    if (k.indexOf('arrow') === 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+
+  function toggleMute() {
+    muted = !muted;
+    elMute.textContent = muted ? '🔇' : '🔊';
+  }
+  elMute.addEventListener('click', function (e) { e.stopPropagation(); toggleMute(); });
+  elPlay.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (state === 'paused') resume(); else start();
+  });
+  elEndless.addEventListener('click', function (e) { e.stopPropagation(); continueEndless(); });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 150); });
+  document.addEventListener('visibilitychange', function () { last = 0; });
+
+  /* ============ старт ============ */
+  initTelegram();
+  loadBest();
+  resize();
+  reset();
+  elOverlay.classList.add('show');
+  backButton(false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

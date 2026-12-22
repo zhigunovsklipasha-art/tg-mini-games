@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>html,body{margin:0;padding:0;background:#05060f}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="640" height="360"></canvas>
+<script>
+(function () {
+  var W = 640, H = 360;
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+
+  // Фон-космос
+  var bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#070a18');
+  bg.addColorStop(0.55, '#05060f');
+  bg.addColorStop(1, '#0a0616');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Звёзды
+  for (var i = 0; i < 160; i++) {
+    var x = Math.random() * W, y = Math.random() * H;
+    var r = Math.random() * 1.5 + 0.3;
+    ctx.globalAlpha = Math.random() * 0.7 + 0.15;
+    ctx.fillStyle = '#9fe9ff';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // След корабля
+  var tg = ctx.createLinearGradient(W / 2, 150, W / 2, H);
+  tg.addColorStop(0, 'rgba(56,242,255,0.55)');
+  tg.addColorStop(1, 'rgba(56,242,255,0)');
+  ctx.fillStyle = tg;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 12, 150);
+  ctx.lineTo(W / 2 + 12, 150);
+  ctx.lineTo(W / 2 + 74, H);
+  ctx.lineTo(W / 2 - 74, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Обломки
+  function rock(x, y, r, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    var n = 8;
+    for (var i = 0; i < n; i++) {
+      var ang = (i / n) * Math.PI * 2;
+      var rr = r * (0.76 + Math.random() * 0.4);
+      var px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(88,110,150,0.20)';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(140,170,215,' + alpha + ')';
+    ctx.shadowColor = 'rgba(120,160,220,0.8)';
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.restore();
+  }
+  rock(150, 120, 34, 0.85);
+  rock(505, 96, 26, 0.7);
+  rock(452, 268, 30, 0.6);
+  rock(120, 286, 22, 0.5);
+
+  // Корабль
+  var cx = W / 2, cy = 158, r = 44;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = '#38f2ff';
+  ctx.shadowBlur = 26;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.55);
+  ctx.lineTo(r * 0.95, r * 1.05);
+  ctx.lineTo(0, r * 0.55);
+  ctx.lineTo(-r * 0.95, r * 1.05);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(56,242,255,0.22)';
+  ctx.fill();
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#8ff8ff';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.35, r * 0.6);
+  ctx.lineTo(0, r * 1.5);
+  ctx.lineTo(r * 0.35, r * 0.6);
+  ctx.strokeStyle = 'rgba(255,62,165,0.9)';
+  ctx.shadowColor = '#ff3ea5';
+  ctx.shadowBlur = 16;
+  ctx.stroke();
+  ctx.restore();
+
+  // Сердце-жизнь
+  ctx.font = '34px system-ui,-apple-system,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff6fb8';
+  ctx.shadowColor = '#ff3ea5';
+  ctx.shadowBlur = 18;
+  ctx.fillText('♥', 240, 214);
+  ctx.shadowBlur = 0;
+
+  // Заголовок
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#e8f6ff';
+  ctx.font = '800 40px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('НЕОНОВЫЙ УКЛОН', 34, 58);
+  var g2 = ctx.createLinearGradient(34, 0, 330, 0);
+  g2.addColorStop(0, '#38f2ff');
+  g2.addColorStop(1, '#ff3ea5');
+  ctx.fillStyle = g2;
+  ctx.fillRect(34, 70, 296, 5);
+})();
+</script>
+</body>
+</html>
