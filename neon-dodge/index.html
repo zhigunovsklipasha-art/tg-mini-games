@@ -8,6 +8,7 @@
 <link rel="icon" href="data:,">
 <title>Неоновый уклон — история одного полёта</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../hub/hub.css">
 <style>
   *,*::before,*::after{box-sizing:border-box}
   [hidden]{display:none!important}
@@ -128,6 +129,8 @@
   <div class="st-title" id="storyTitle"></div>
   <div class="st-text" id="storyText"></div>
 </div>
+
+<script src="../hub/hub.js"></script>
 
 <div id="overlay" class="show">
   <div class="card">
@@ -400,6 +403,7 @@
   }
 
   function start() {
+    if (window.Hub && !Hub.onRunStart()) return;
     audioOn();
     hideStory();
     reset();
@@ -439,6 +443,7 @@
     trail = [];
     hideStory();
     saveBest();
+    if (window.Hub) Hub.onRunEnd(Math.floor(score));
     elTitle.innerHTML = 'ИГРА<br>ОКОНЧЕНА';
     elText.innerHTML = FAIL[clamp(sectorIndex, 0, FAIL.length - 1)] + '<br>Но «Искра» всё ещё ждёт своего пилота.';
     elHint.hidden = true;
@@ -457,6 +462,7 @@
     state = 'win';
     hideStory();
     saveBest();
+    if (window.Hub) Hub.onRunEnd(Math.floor(score));
     elTitle.innerHTML = 'СПАСЕНИЕ';
     elText.innerHTML = '«Искра» доставлена на «Аврору».<br>Тысяча жизней с «Маяка» получит второй шанс.<br>Ты — герой, пилот.';
     elHint.hidden = true;
@@ -932,6 +938,7 @@
 
   /* ============ старт ============ */
   initTelegram();
+  if (window.Hub) Hub.init('neon');
   loadBest();
   resize();
   reset();

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>Игры — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="hub/hub.css">
+</head>
+<body class="hub-page">
+  <div id="app">
+    <header class="top">
+      <div class="me">
+        <div class="ava" id="ava"></div>
+        <div class="me-name" id="meName">Игрок</div>
+      </div>
+      <div class="purse">
+        <button class="chip chip-energy" id="energyChip" type="button" data-act="refill" aria-label="Энергия">
+          ⚡ <b id="energyVal">10</b><span id="energyMax">/10</span>
+        </button>
+        <div class="chip chip-crowns" aria-label="Кроны">👑 <b id="crownsVal">0</b></div>
+      </div>
+    </header>
+    <div class="eta" id="eta" hidden></div>
+
+    <main id="view">
+      <section class="view" id="view-games" aria-label="Игры"></section>
+      <section class="view" id="view-quests" aria-label="Задания дня" hidden></section>
+      <section class="view" id="view-tour" aria-label="Турнир дня" hidden></section>
+    </main>
+
+    <nav class="tabs" role="tablist" aria-label="Разделы">
+      <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-act="tab" data-tab="games">
+        <span class="tab-ico">🎮</span><span class="tab-name">Игры</span>
+      </button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" data-act="tab" data-tab="quests">
+        <span class="tab-ico">✅</span><span class="tab-name">Задания</span>
+      </button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" data-act="tab" data-tab="tour">
+        <span class="tab-ico">🏆</span><span class="tab-name">Турнир</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="hub-modal" id="refill" hidden>
+    <div class="hub-modal-card">
+      <div class="hub-modal-title">Энергия ⚡</div>
+      <div class="hub-modal-text" id="refillText"></div>
+      <button class="btn btn-main" id="refillYes" type="button" data-act="refill-yes"></button>
+      <button class="btn btn-ghost" type="button" data-act="refill-no">Отмена</button>
+    </div>
+  </div>
+
+  <script src="hub/hub.js"></script>
+  <script src="hub/hub-page.js"></script>
+</body>
+</html>

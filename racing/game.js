@@ -191,6 +191,9 @@
   }
 
   function startGame() {
+    // Витрина может запретить старт (например, в турнире закончилась энергия).
+    if (window.Hub && !Hub.onRunStart()) return;
+
     state.mode = 'playing';
     state.score = 0;
     state.distance = 0;
@@ -223,6 +226,9 @@
       bestEl.textContent = String(state.best);
       bestStore.save(score);
     }
+
+    // Витрина: начисляет кроны и показывает итог заезда.
+    if (window.Hub) Hub.onRunEnd(score);
 
     showOverlay({
       title: 'Авария!',
@@ -601,6 +607,7 @@
   // ============================================================
 
   initTelegram();
+  if (window.Hub) Hub.init('racing');
   resize();
   showMenu();
 
