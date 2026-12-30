@@ -17,7 +17,7 @@
         var m = /tgWebAppStartParam=([^&]+)/.exec(location.hash || '');
         if (m) { try { v = decodeURIComponent(m[1]); } catch (e) { v = m[1]; } }
       }
-      if (v === 'iq') { location.replace('https://iq-center-07.space.mcode.io/'); }
+      if (v === 'iq') { location.replace('iq/index.html' + (location.hash || '')); }
     })();
   </script>
   <link rel="stylesheet" href="hub/hub.css">

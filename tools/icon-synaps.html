@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>html,body{margin:0;padding:0;background:#070b1a}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="640" height="360"></canvas>
+<script>
+(function () {
+  var W = 640, H = 360;
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+
+  // Фон-картинка берётся из самой игры (synaps/assets/title-bg-*.png),
+  // кадрируем по центру — там древо-город, главный образ «Синапса».
+  var img = new Image();
+  img.onload = function () {
+    // Кадр 16:9 из вертикальной картинки 1024x1536: берём центральную часть.
+    var sw = img.width;
+    var sh = Math.round(sw * H / W);
+    var sy = Math.round((img.height - sh) * 0.42);
+    ctx.drawImage(img, 0, sy, sw, sh, 0, 0, W, H);
+
+    // Затемнение слева и снизу, чтобы надпись читалась.
+    var shade = ctx.createLinearGradient(0, 0, W * 0.75, 0);
+    shade.addColorStop(0, 'rgba(7,11,26,0.92)');
+    shade.addColorStop(0.6, 'rgba(7,11,26,0.35)');
+    shade.addColorStop(1, 'rgba(7,11,26,0.05)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, W, H);
+
+    var bottom = ctx.createLinearGradient(0, H * 0.6, 0, H);
+    bottom.addColorStop(0, 'rgba(7,11,26,0)');
+    bottom.addColorStop(1, 'rgba(7,11,26,0.9)');
+    ctx.fillStyle = bottom;
+    ctx.fillRect(0, 0, W, H);
+
+    // Заголовок
+    ctx.textAlign = 'left';
+    ctx.shadowColor = '#4de3ff';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = '#e8ecff';
+    ctx.font = '800 72px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText('СИНАПС', 34, 150);
+    ctx.shadowBlur = 0;
+
+    var line = ctx.createLinearGradient(34, 0, 300, 0);
+    line.addColorStop(0, '#4de3ff');
+    line.addColorStop(1, '#a78bfa');
+    ctx.fillStyle = line;
+    ctx.fillRect(36, 168, 250, 5);
+
+    ctx.fillStyle = '#e8ecff';
+    ctx.font = '600 22px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText('тренажёр разума', 36, 212);
+  };
+  img.src = '../synaps/assets/title-bg-D9HI2Sq3.png';
+})();
+</script>
+</body>
+</html>

@@ -38,6 +38,7 @@
         bestKey: 'racing_best_score',
         code: 'r',
         app: 'racing',
+        scored: true,                 // игра сообщает хаб о заездах: рекорды, задания, турнир, вызовы
         medals: [200, 400, 700]       // очки для бронзы, серебра и золота
       },
       neon: {
@@ -48,7 +49,41 @@
         bestKey: 'neon-dodge-best',
         code: 'n',
         app: 'racing',                // временно: «Неоновый уклон» не зарегистрирован в BotFather отдельно
+        scored: true,
         medals: [400, 900, 1600]
+      },
+      iq: {
+        title: 'Интеллект-Центр 07',
+        desc: 'Тест на IQ по мотивам головоломки: матрицы, числовые ряды, аналогии, рефлекс и память.',
+        path: 'iq/index.html',
+        art: 'assets/icon-iq.png',
+        bestKey: 'iqc_best',          // ключ пишет hub-iq.js, хаб читает его при запуске
+        code: 'i',
+        app: 'racing',                // отдельного приложения в BotFather нет — как у «Неонового уклона»
+        scored: true,
+        medals: [95, 110, 125]        // IQ для бронзы, серебра и золота
+      },
+      synaps: {
+        title: 'Синапс',
+        desc: 'Тренажёр разума: десять уровней на внимание и память — от искры до города сознания.',
+        path: 'synaps/index.html',
+        art: 'assets/icon-synaps.png',
+        bestKey: 'synaps_best',
+        code: 's',
+        app: 'racing',
+        scored: false,                // очков не начисляет: рекордов, заданий, турнира и вызовов у неё нет
+        medals: []
+      },
+      puzzle: {
+        title: 'Головоломки',
+        desc: 'Три головоломки в одной: «Луч» — поворачивай зеркала и зажигай фонари, «Потоки» — заливай сетку, «Эхо» — повторяй мелодию пещеры.',
+        path: 'puzzle/index.html',
+        art: 'assets/icon-puzzle.png',
+        bestKey: 'puzzle_best',       // игра не подключена к хабу и этот ключ не пишет
+        code: 'p',
+        app: 'racing',
+        scored: false,                // без интеграции с хабом: рекордов, заданий, турнира и вызовов нет
+        medals: []
       }
     },
     quests: [
@@ -60,7 +95,12 @@
 
   var MEDAL_NAMES = ['бронза', 'серебро', 'золото'];
   var MEDAL_ICONS = ['🥉', '🥈', '🥇'];
-  var GAME_IDS = ['racing', 'neon'];
+  var GAME_IDS = ['racing', 'neon', 'iq', 'synaps', 'puzzle'];
+
+  // Игра со счётом (scored !== false) участвует в рекордах, заданиях, турнире и вызовах.
+  function isScored(game) {
+    return !!(CONFIG.games[game] && CONFIG.games[game].scored !== false);
+  }
   var KEY = 'hub_state_v1';
   var MAX_DUELS = 12;
 
@@ -126,6 +166,13 @@
 
   /* ===================== Состояние ===================== */
 
+  // Карта { игра: значение } по всем играм витрины — чтобы новая игра не осталась без поля.
+  function perGame(value) {
+    var out = {};
+    GAME_IDS.forEach(function (g) { out[g] = value(); });
+    return out;
+  }
+
   function freshState() {
     return {
       v: 1,
@@ -133,14 +180,14 @@
       energy: CONFIG.energyMax,
       energyTs: 0,                           // от какого момента идёт отсчёт до следующей энергии (0 — энергия полная)
       crowns: 0,
-      best: { racing: 0, neon: 0 },          // личные рекорды
+      best: perGame(function () { return 0; }),          // личные рекорды
       day: '',                               // дата, на которую считаются задания и турнир
-      dayRuns: { racing: 0, neon: 0 },       // сколько заездов сегодня
-      dayBest: { racing: 0, neon: 0 },       // лучший счёт за сегодня
+      dayRuns: perGame(function () { return 0; }),       // сколько заездов сегодня
+      dayBest: perGame(function () { return 0; }),       // лучший счёт за сегодня
       questsDone: {},                        // какие задания дня уже выполнены
       bonusDone: false,                      // начислен ли бонус за все задания
-      tour: { racing: { best: 0, medals: 0 }, neon: { best: 0, medals: 0 } },
-      chalBonus: { racing: false, neon: false },   // начислен ли бонус за вызов сегодня
+      tour: perGame(function () { return { best: 0, medals: 0 }; }),
+      chalBonus: perGame(function () { return false; }), // начислен ли бонус за вызов сегодня
       duels: []                              // вызовы от друзей
     };
   }
@@ -199,9 +246,13 @@
   }
 
   function parseDuel(param) {
-    var m = /^d-([rn])-(\d{1,7})-([A-Za-z0-9_]{1,16})$/.exec(param || '');
+    var m = /^d-([a-z])-(\d{1,7})-([A-Za-z0-9_]{1,16})$/.exec(param || '');
     if (!m) return null;
-    return makeDuel(m[1] === 'r' ? 'racing' : 'neon', parseInt(m[2], 10), m[3]);
+    var game = null;
+    GAME_IDS.forEach(function (g) {
+      if (CONFIG.games[g].code === m[1] && isScored(g)) game = g;
+    });
+    return game ? makeDuel(game, parseInt(m[2], 10), m[3]) : null;
   }
 
   /* ===================== Хранилище ===================== */
@@ -304,12 +355,12 @@
     var today = todayKey();
     if (state.day === today) return false;
     state.day = today;
-    state.dayRuns = { racing: 0, neon: 0 };
-    state.dayBest = { racing: 0, neon: 0 };
+    state.dayRuns = perGame(function () { return 0; });
+    state.dayBest = perGame(function () { return 0; });
     state.questsDone = {};
     state.bonusDone = false;
-    state.tour = { racing: { best: 0, medals: 0 }, neon: { best: 0, medals: 0 } };
-    state.chalBonus = { racing: false, neon: false };
+    state.tour = perGame(function () { return { best: 0, medals: 0 }; });
+    state.chalBonus = perGame(function () { return false; });
     return true;
   }
 
@@ -407,7 +458,7 @@
   // Вызывается игрой, когда заезд закончился. Начисляет кроны и показывает итог.
   function onRunEnd(score) {
     var game = session.game;
-    if (!game) return null;
+    if (!game || !isScored(game)) return null;
     score = num(score, 0);
     ensureDay();
 
@@ -587,15 +638,26 @@
     return String(v).slice(0, 64);
   }
 
+  // Витрина открывается по ссылке-вызову (startapp=d-i-120-Имя) — тогда сразу
+  // отправляем игрока в нужную игру. Возвращает { game, code } или null.
+  function duelStart() {
+    var d = parseDuel(startParam());
+    return d ? { game: d.game, code: duelCode(d) } : null;
+  }
+
   /* ===================== Вставки внутри игры ===================== */
 
-  function installDom() {
+  // mount — куда вставлять итог заезда и ссылку «В витрину»: строка-селектор,
+  // false (ничего не вставлять) или пусто — привычные .panel / .card игры.
+  function installDom(mount) {
     banner = document.createElement('div');
     banner.className = 'hub-banner';
     banner.hidden = true;
     document.body.appendChild(banner);
 
-    var panel = document.querySelector('.panel, .card');
+    var panel = mount === false ? null
+      : typeof mount === 'string' ? document.querySelector(mount)
+      : document.querySelector('.panel, .card');
     if (!panel) return;
     var anchor = panel.querySelector('#endless') || panel.querySelector('#actionBtn') || panel.querySelector('.btn');
 
@@ -673,7 +735,8 @@
   }
 
   // Игра вызывает Hub.init('racing') или Hub.init('neon') при запуске.
-  function init(game) {
+  // opts.mount — селектор места для итога и ссылки «В витрину» (или false).
+  function init(game, opts) {
     if (!CONFIG.games[game]) return;
     session.game = game;
     session.prevBest = bestBeforeRun(game);
@@ -693,7 +756,7 @@
     try { tour = new URLSearchParams(location.search).get('tour') === '1'; } catch (e) { tour = false; }
     session.mode = tour ? 'tour' : 'free';
 
-    installDom();
+    installDom(opts && opts.mount);
     updateBanner();
   }
 
@@ -753,6 +816,7 @@
     quests: quests,
     tour: function (g) { return state.tour[g]; },
     duels: function () { return state.duels; },
+    duelStart: duelStart,
     duelCode: duelCode,
     sendChallenge: sendChallenge,
     buyRefill: buyRefill,
@@ -760,6 +824,7 @@
     today: todayKey,
     refreshDay: function () { if (ensureDay()) save(); },
     link: link,
+    go: go,
     esc: esc,
     fmtTime: fmtTime,
     toast: toast,

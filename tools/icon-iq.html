@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>html,body{margin:0;padding:0;background:#F1EBDC}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="640" height="360"></canvas>
+<script>
+(function () {
+  var W = 640, H = 360;
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+
+  // Обложка IQ-теста (iq/cover.jpg) уже в фирменном стиле и с названием.
+  // Кадр 16:9 чуть уже обложки (1200x630), поэтому не обрезаем края (иначе
+  // срезается заголовок слева), а вписываем целиком по центру на бумажный фон.
+  var img = new Image();
+  img.onload = function () {
+    var scale = Math.min(W / img.width, H / img.height);
+    var dw = Math.round(img.width * scale);
+    var dh = Math.round(img.height * scale);
+    ctx.fillStyle = '#F1EBDC';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+  };
+  img.src = '../iq/cover.jpg';
+})();
+</script>
+</body>
+</html>

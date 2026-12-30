@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ИНТЕЛЛЕКТ-ЦЕНТР 07 — ночное отделение</title>
+<link rel="icon" href="data:,">
+<!-- Превью ссылки: обложка в стиле приложения (1200×630) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Интеллект-Центр 07 — тест на IQ">
+<meta property="og:description" content="Ночное отделение диагностики: матрицы, числовые ряды, аналогии, рефлекс и память.">
+<meta property="og:url" content="https://iq-center-07.space.mcode.io/">
+<meta property="og:image" content="https://iq-center-07.space.mcode.io/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;700&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- Связка с витриной игр: только вставки хаба (баннер, итог, кнопка «В витрину») -->
+<link rel="stylesheet" href="../hub/hub-game.css">
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --lime:#CCFF00;
+    --cobalt:#2030E6;
+    --paper:#F1EBDC;
+    --ink:#101010;
+    --red:#FF3D00;
+    --bw:3px;
+    --sh:6px 6px 0 var(--ink);
+    --sh-sm:4px 4px 0 var(--ink);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  @media (hover:hover){ html,body,a,button{cursor:none} }
+  body{
+    font-family:'IBM Plex Mono',monospace;
+    background:var(--paper);
+    color:var(--ink);
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+  ::selection{background:var(--cobalt);color:var(--lime)}
+
+  .anton{font-family:'Anton',sans-serif;letter-spacing:.02em;text-transform:uppercase}
+  .jp{font-family:'Noto Sans JP',sans-serif;font-weight:900}
+  .vert{writing-mode:vertical-rl;text-orientation:upright}
+
+  /* ============ PAPER NOISE (CSS only) ============ */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 3px,rgba(16,16,16,.025) 3px 4px),
+      repeating-linear-gradient(90deg,transparent 0 7px,rgba(16,16,16,.015) 7px 8px);
+  }
+
+  /* ============ CURSOR COMPANION (core mechanic) ============ */
+  .cur-dot,.cur-ring{position:fixed;top:0;left:0;pointer-events:none;z-index:9999;will-change:transform}
+  .cur-dot{width:12px;height:12px;background:var(--lime);border:var(--bw) solid var(--ink);transform:translate(-50%,-50%)}
+  .cur-ring{width:36px;height:36px;border:var(--bw) solid var(--ink);transform:translate(-50%,-50%);transition:width .18s steps(3),height .18s steps(3),background .18s steps(3)}
+  body.cur-hot .cur-ring{width:54px;height:54px;background:rgba(204,255,0,.35)}
+  @media (hover:none){.cur-dot,.cur-ring{display:none}}
+
+  /* ============ KEY BUTTONS (physical travel down) ============ */
+  .key{
+    display:inline-block;position:relative;
+    font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:14px;text-transform:uppercase;
+    background:var(--lime);color:var(--ink);
+    border:var(--bw) solid var(--ink);
+    padding:12px 18px;
+    box-shadow:var(--sh-sm);
+    transition:transform .05s steps(2,end),box-shadow .05s steps(2,end);
+    text-decoration:none;user-select:none;
+  }
+  .key:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+  .key.cobalt{background:var(--cobalt);color:var(--paper)}
+  .key.ghost{background:var(--paper)}
+  .key.wide{display:block;text-align:center}
+
+  /* ============ TICKER ============ */
+  .ticker{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    background:var(--ink);color:var(--lime);
+    border-bottom:var(--bw) solid var(--ink);
+    overflow:hidden;height:34px;display:flex;align-items:center;
+  }
+  .ticker-inner{display:flex;white-space:nowrap;animation:tick 22s linear infinite}
+  .ticker-inner span{padding:0 22px;font-size:12px;font-weight:700;letter-spacing:.12em}
+  @keyframes tick{to{transform:translateX(-50%)}}
+
+  /* ============ LAYOUT ============ */
+  .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:58px 18px 110px}
+  section.view{display:none}
+  section.view.on{display:block}
+
+  /* masthead — diagonal, asymmetric */
+  .mast{
+    position:relative;
+    border:var(--bw) solid var(--ink);
+    background:var(--cobalt);color:var(--paper);
+    padding:26px 20px 30px 26px;
+    box-shadow:var(--sh);
+    transform:rotate(-2.5deg) translateX(-6px);
+    margin:26px 0 44px;
+    clip-path:polygon(0 0,100% 0,100% 78%,88% 100%,0 100%);
+  }
+  .mast h1{font-family:'Anton',sans-serif;font-size:52px;line-height:.92;text-transform:uppercase;color:var(--lime);text-shadow:4px 4px 0 var(--ink)}
+  .mast .sub{margin-top:10px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+  .mast .jp-corner{position:absolute;top:-16px;right:14px;background:var(--red);color:var(--paper);border:var(--bw) solid var(--ink);padding:4px 6px;font-size:15px;transform:rotate(4deg);box-shadow:var(--sh-sm)}
+  .mast .stamp{
+    position:absolute;bottom:8px;right:16px;
+    font-size:10px;font-weight:700;letter-spacing:.2em;
+    border:2px solid var(--lime);color:var(--lime);padding:3px 8px;transform:rotate(-6deg);
+  }
+
+  /* vertical jp rails — broken rhythm */
+  .rail{position:fixed;top:70px;font-size:13px;z-index:2;opacity:.9;pointer-events:none}
+  .rail.l{left:6px;color:var(--cobalt)}
+  .rail.r{right:6px;color:var(--red)}
+  @media (max-width:560px){.rail{display:none}}
+
+  /* ============ CATALOG CARDS — diagonal scatter ============ */
+  .card{
+    position:relative;
+    border:var(--bw) solid var(--ink);
+    background:var(--paper);
+    box-shadow:var(--sh);
+    padding:18px 16px 16px;
+    margin-bottom:34px;
+  }
+  .card:nth-child(odd){transform:rotate(-3deg) translateX(-8px)}
+  .card:nth-child(even){transform:rotate(4deg) translateX(10px)}
+  .card .no{
+    position:absolute;top:-22px;left:-12px;
+    font-family:'Anton',sans-serif;font-size:44px;
+    color:var(--cobalt);-webkit-text-stroke:2px var(--ink);
+    transform:rotate(-8deg);
+  }
+  .card h2{font-family:'Anton',sans-serif;font-size:26px;text-transform:uppercase;line-height:1;margin:4px 0 2px}
+  .card .jp-tag{font-family:'Noto Sans JP',sans-serif;font-weight:700;font-size:12px;color:var(--red);letter-spacing:.2em}
+  .card p{font-size:12px;line-height:1.55;margin:8px 0 14px;max-width:90%}
+  .card .meta{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .card .meta b{font-size:10px;letter-spacing:.15em;border:2px solid var(--ink);padding:2px 6px;background:var(--lime)}
+  .card.accent{background:var(--lime)}
+  .card.accent2{background:var(--cobalt);color:var(--paper)}
+  .card.accent2 .no{color:var(--lime);-webkit-text-stroke:2px var(--paper)}
+  .card.accent2 .jp-tag{color:var(--lime)}
+
+  /* THE BROKEN ONE — intentional */
+  .card.broken{
+    background:var(--red);color:var(--paper);
+    transform:rotate(-4.5deg) translateX(-14px) skewX(-2deg);
+    clip-path:polygon(0 0,100% 6%,97% 100%,3% 94%);
+    animation:glitch 3.2s steps(1) infinite;
+  }
+  .card.broken h2{text-decoration:line-through;text-decoration-thickness:4px}
+  .card.broken .no{color:var(--paper);-webkit-text-stroke:2px var(--ink)}
+  .card.broken::after{
+    content:"ОТКЛЮЧЕНО ГЛАВНЫМ ВРАЧОМ";
+    position:absolute;top:44%;right:-8px;transform:rotate(9deg);
+    background:var(--paper);color:var(--ink);
+    border:2px solid var(--ink);font-size:9px;font-weight:700;letter-spacing:.15em;padding:3px 8px;
+  }
+  @keyframes glitch{
+    0%,92%{transform:rotate(-4.5deg) translateX(-14px) skewX(-2deg)}
+    93%{transform:rotate(-4.5deg) translateX(-11px) skewX(-6deg);clip-path:polygon(0 2%,100% 0,98% 98%,2% 100%)}
+    95%{transform:rotate(-3deg) translateX(-16px) skewX(0deg);clip-path:polygon(2% 0,98% 4%,100% 96%,0 100%)}
+    97%{transform:rotate(-4.5deg) translateX(-14px) skewX(-2deg);clip-path:polygon(0 0,100% 6%,97% 100%,3% 94%)}
+  }
+
+  /* ============ RUNNER ============ */
+  .qhead{display:flex;justify-content:space-between;align-items:flex-end;margin:20px 0 8px}
+  .qidx{font-family:'Anton',sans-serif;font-size:84px;line-height:.85;color:var(--cobalt);-webkit-text-stroke:2px var(--ink);transform:rotate(-4deg)}
+  .qtimer{font-size:12px;font-weight:700;border:2px solid var(--ink);padding:4px 8px;background:var(--paper);box-shadow:var(--sh-sm)}
+  .qbar{height:16px;border:var(--bw) solid var(--ink);background:var(--paper);margin-bottom:22px;box-shadow:var(--sh-sm)}
+  .qbar i{display:block;height:100%;background:var(--cobalt);transition:width .25s steps(6)}
+  .qtitle{font-family:'Anton',sans-serif;font-size:22px;text-transform:uppercase;margin-bottom:14px;transform:rotate(-1deg)}
+  .qbody{border:var(--bw) solid var(--ink);background:#fff;box-shadow:var(--sh);padding:20px 16px;margin-bottom:18px}
+  .ser{font-family:'Anton',sans-serif;font-size:30px;letter-spacing:.06em;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ser em{font-style:normal;color:var(--red);border-bottom:4px solid var(--red)}
+  .ser s{text-decoration:none;color:var(--cobalt)}
+  .opts{display:grid;gap:12px}
+  .opt{
+    text-align:left;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:14px;
+    background:var(--paper);border:var(--bw) solid var(--ink);padding:12px 14px;
+    box-shadow:var(--sh-sm);transition:transform .05s steps(2,end),box-shadow .05s steps(2,end);
+  }
+  .opt:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+  .opt.picked{background:var(--cobalt);color:var(--paper)}
+  .matrix-row{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:8px}
+  .matrix-row .cell{flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;border:var(--bw) solid var(--ink);background:var(--paper);padding:6px}
+  .matrix-row .cell svg{width:100%;height:auto;max-width:60px}
+  .matrix-arrow{flex:0 0 auto;align-self:center;font-family:'Anton',sans-serif;font-size:16px;line-height:1}
+  .opt svg,.cell svg{display:block}
+
+  /* reflex/memory stage */
+  .stage{border:var(--bw) solid var(--ink);box-shadow:var(--sh);background:var(--ink);position:relative;margin-bottom:18px}
+  .stage canvas{display:block;width:100%;height:320px;touch-action:manipulation}
+  .stage .hud{position:absolute;top:10px;left:10px;color:var(--lime);font-size:11px;font-weight:700;letter-spacing:.15em}
+
+  /* ============ RESULT ============ */
+  .res-band{
+    background:var(--cobalt);color:var(--paper);border:var(--bw) solid var(--ink);
+    box-shadow:var(--sh);padding:22px 18px;transform:rotate(2deg) translateX(6px);margin-bottom:30px;
+  }
+  .res-band .lab{font-size:11px;font-weight:700;letter-spacing:.25em;color:var(--lime)}
+  .res-iq{font-family:'Anton',sans-serif;font-size:110px;line-height:.9;color:var(--lime);text-shadow:6px 6px 0 var(--ink)}
+  .res-verdict{font-family:'Anton',sans-serif;font-size:24px;text-transform:uppercase;margin-top:6px;transform:rotate(-1.5deg)}
+  .res-note{font-size:11px;line-height:1.6;margin-top:12px;opacity:.85;max-width:95%}
+
+  .profile{border:var(--bw) solid var(--ink);background:#fff;box-shadow:var(--sh);padding:18px 16px;margin-bottom:30px;transform:rotate(-2deg) translateX(-6px)}
+  .profile h3{font-family:'Anton',sans-serif;font-size:20px;text-transform:uppercase;margin-bottom:14px}
+  .pbar{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;margin-bottom:10px}
+  .pbar .nm{font-size:11px;font-weight:700;letter-spacing:.1em}
+  .pbar .tr{height:20px;border:2px solid var(--ink);background:var(--paper);position:relative}
+  .pbar .tr i{position:absolute;inset:0;right:auto;background:var(--lime);border-right:2px solid var(--ink)}
+  .pbar:nth-child(odd) .tr i{background:var(--cobalt)}
+  .pbar .vl{font-family:'Anton',sans-serif;font-size:16px;text-align:right}
+
+  .res-actions{display:flex;gap:14px;flex-wrap:wrap}
+
+  /* ============ ARCHIVE ============ */
+  .arch{border:var(--bw) solid var(--ink);background:#fff;box-shadow:var(--sh);padding:16px;transform:rotate(1.5deg)}
+  .arch h3{font-family:'Anton',sans-serif;font-size:20px;text-transform:uppercase;margin-bottom:14px}
+  .cols{display:flex;align-items:flex-end;gap:10px;height:150px;border-bottom:var(--bw) solid var(--ink);padding:0 4px}
+  .col{flex:1;height:100%;position:relative;display:flex;align-items:flex-end}
+  .col i{display:block;width:100%;background:var(--lime);border:2px solid var(--ink);border-bottom:none}
+  .col:nth-child(even) i{background:var(--cobalt)}
+  .col b{position:absolute;top:-18px;left:0;right:0;text-align:center;font-family:'Anton',sans-serif;font-size:14px}
+  .col-lab{display:flex;gap:10px;padding:6px 4px 0}
+  .col-lab span{flex:1;text-align:center;font-size:9px;font-weight:700}
+  .arch-empty{font-size:12px;line-height:1.6}
+  .arch-list{margin-top:16px;display:grid;gap:8px}
+  .arch-list .row{display:flex;justify-content:space-between;font-size:12px;font-weight:700;border:2px solid var(--ink);padding:8px 10px;background:var(--paper);box-shadow:var(--sh-sm)}
+  .arch-list .row:nth-child(odd){transform:rotate(-1deg)}
+  .arch-list .row:nth-child(even){transform:rotate(1deg)}
+
+  /* ============ BOTTOM NAV ============ */
+  .nav{
+    position:fixed;bottom:0;left:0;right:0;z-index:50;
+    display:flex;border-top:var(--bw) solid var(--ink);
+    background:var(--paper);
+  }
+  .nav button{
+    flex:1;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:16px 4px;background:var(--paper);border:none;border-right:var(--bw) solid var(--ink);
+    transition:transform .05s steps(2,end);
+  }
+  .nav button:last-child{border-right:none}
+  .nav button.on{background:var(--ink);color:var(--lime)}
+  .nav button:active{transform:translateY(3px)}
+
+  .rule{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;margin:26px 0 8px;border-top:2px solid var(--ink);padding-top:8px}
+
+  /* Хостинг добавляет свою плашку поверх низа экрана — поднимаем навигацию над ней */
+  body.host-badge .nav{bottom:66px}
+  body.host-badge .wrap{padding-bottom:176px}
+</style>
+</head>
+<body>
+
+<div class="cur-ring" id="curRing"></div>
+<div class="cur-dot" id="curDot"></div>
+
+<div class="ticker"><div class="ticker-inner" id="tick"></div></div>
+
+<div class="rail l jp vert">知能センター・夜七時</div>
+<div class="rail r jp vert">診断・記録・分析</div>
+
+<main class="wrap">
+
+  <!-- ======= CATALOG ======= -->
+  <section class="view on" id="v-home">
+    <header class="mast">
+      <div class="jp-corner jp">深夜</div>
+      <h1>Интеллект-<br>Центр 07</h1>
+      <div class="sub">ночное отделение диагностики · лист 1 из ∞</div>
+      <div class="stamp">ПРОВЕРЕНО</div>
+    </header>
+
+    <div id="catalog"></div>
+
+    <div class="card broken">
+      <div class="no">?</div>
+      <div class="jp-tag">工事中</div>
+      <h2>Отдел предсказаний</h2>
+      <p>Аппарат, который должен был гадать ваш IQ по сну. Пришёл в негодность после попытки проанализировать сон про рыб с кабинетом.</p>
+      <span class="key ghost" data-mag style="opacity:.5;text-decoration:line-through">Войти</span>
+    </div>
+
+    <p class="rule">Все протоколы хранятся локально · дисклеймер: не клиническая диагностика, а журнальная головоломка</p>
+  </section>
+
+  <!-- ======= RUNNER ======= -->
+  <section class="view" id="v-run">
+    <div class="qhead">
+      <div class="qidx" id="qIdx">01</div>
+      <div class="qtimer" id="qTimer">00:00</div>
+    </div>
+    <div class="qbar"><i id="qBar" style="width:0%"></i></div>
+    <div class="qtitle" id="qTitle"></div>
+    <div class="qbody" id="qBody"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="stage" id="qStage" style="display:none">
+      <canvas id="cv" width="480" height="320"></canvas>
+      <div class="hud" id="cvHud">—</div>
+    </div>
+    <div style="margin-top:18px"><button class="key cobalt wide" id="qNext" data-mag style="display:none">Далее →</button></div>
+  </section>
+
+  <!-- ======= RESULT ======= -->
+  <section class="view" id="v-res">
+    <div class="res-band">
+      <div class="lab">ИТОГОВЫЙ ПРОТОКОЛ</div>
+      <div class="res-iq" id="rIQ">—</div>
+      <div class="res-verdict" id="rVerdict"></div>
+      <div class="res-note" id="rNote"></div>
+    </div>
+    <div class="profile">
+      <h3>Профиль сил</h3>
+      <div id="rBars"></div>
+    </div>
+    <div class="res-actions">
+      <button class="key" id="rTg" data-mag style="display:none">В Telegram</button>
+      <button class="key cobalt" id="rAgain" data-mag>Пройти ещё</button>
+      <button class="key ghost" id="rHome" data-mag>Каталог</button>
+    </div>
+  </section>
+
+  <!-- ======= ARCHIVE ======= -->
+  <section class="view" id="v-arch">
+    <div class="arch">
+      <h3>Динамика протоколов</h3>
+      <div id="archBody"></div>
+    </div>
+    <p class="rule">Архив живёт в этом устройстве и никуда не уходит</p>
+  </section>
+
+</main>
+
+<nav class="nav">
+  <button data-go="home" class="on">Каталог</button>
+  <button data-go="arch">Архив</button>
+</nav>
+
+<script>
+/* ================= TELEGRAM ================= */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+/* ================= CURSOR COMPANION (core mechanic) ================= */
+const dot=document.getElementById('curDot'), ring=document.getElementById('curRing');
+let mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my;
+addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+(function loop(){
+  rx+=(mx-rx)*.14; ry+=(my-ry)*.14;       // inertia
+  const gapx=(mx-rx),gapy=(my-ry);
+  ring.style.transform=`translate(${rx-18}px,${ry-18}px) rotate(${gapx*.4}deg)`;
+  dot.style.transform=`translate(${mx-6}px,${my-6}px)`;
+  /* magnetic pull on interactive elements */
+  document.querySelectorAll('[data-mag]').forEach(el=>{
+    const b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+    const dx=mx-cx,dy=my-cy,d=Math.hypot(dx,dy);
+    if(d<110){const f=(1-d/110)*5;el.style.transform=`translate(${dx/d*f}px,${dy/d*f}px)`;}
+    else el.style.transform='';
+  });
+  requestAnimationFrame(loop);
+})();
+document.addEventListener('mouseover',e=>{
+  document.body.classList.toggle('cur-hot', !!e.target.closest('.key,.opt,button,a'));
+});
+
+/* ================= TICKER ================= */
+const tickTxt='ИНТЕЛЛЕКТ-ЦЕНТР 07 ◆ НОЧНАЯ СМЕНА ОТКРЫТА ◆ ЛОГИКА · ВЕРБАЛ · МАТРИЦЫ · РЕФЛЕКС ◆ ДИСКЛЕЙМЕР: ЭТО ЖУРНАЛ, А НЕ КЛИНИКА ◆ ';
+document.getElementById('tick').innerHTML=('<span>'+tickTxt+'</span>').repeat(6);
+
+/* ================= DATA: SVG shape spec → pattern ================= */
+const LIME='#CCFF00',COBALT='#2030E6',INK='#101010';
+function shapeSVG(sp,sz){
+  const s=sz||72, c=s/2, r=s/2-8;
+  const rot=sp.rot||0;
+  let body='';
+  if(sp.sides===0){ body=`<circle cx="${c}" cy="${c}" r="${r}" fill="${sp.fill||'none'}" stroke="${INK}" stroke-width="4"/>`; }
+  else{
+    const n=sp.sides, pts=[];
+    for(let i=0;i<n;i++){const a=(-90+rot+i*360/n)*Math.PI/180;pts.push((c+r*Math.cos(a)).toFixed(1)+','+(c+r*Math.sin(a)).toFixed(1));}
+    body=`<polygon points="${pts.join(' ')}" fill="${sp.fill||'none'}" stroke="${INK}" stroke-width="4"/>`;
+  }
+  let dots='';
+  const dn=sp.dots||0;
+  for(let i=0;i<dn;i++){
+    const a=(-90+i*360/Math.max(dn,1))*Math.PI/180;
+    dots+=`<circle cx="${(c+r*.55*Math.cos(a)).toFixed(1)}" cy="${(c+r*.55*Math.sin(a)).toFixed(1)}" r="4" fill="${INK}"/>`;
+  }
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${body}${dots}</svg>`;
+}
+
+const TESTS=[
+  {
+    id:'matrix', no:'01', jp:'図形', cls:'', title:'Матрицы', tag:'пространственное рассуждение',
+    desc:'Японские кружки, квадраты и точки идут по кругу. Ваша задача — поймать, кто следующий.',
+    meta:['8 ВОПРОСОВ','~4 МИН'],
+    questions:[
+      {matrix:[{sides:3},{sides:4},{sides:5}],opts:[{sides:6},{sides:5},{sides:4},{sides:0}],a:0},
+      {matrix:[{sides:4,rot:0},{sides:4,rot:45},{sides:4,rot:90}],opts:[{sides:4,rot:135},{sides:4,rot:90},{sides:4,rot:45},{sides:5,rot:135}],a:0},
+      {matrix:[{sides:0,dots:1},{sides:0,dots:2},{sides:0,dots:3}],opts:[{sides:0,dots:4},{sides:0,dots:3},{sides:0,dots:5},{sides:3,dots:4}],a:0},
+      {matrix:[{sides:4,fill:LIME},{sides:4,fill:COBALT},{sides:4,fill:LIME}],opts:[{sides:4,fill:COBALT},{sides:4,fill:LIME},{sides:3,fill:COBALT},{sides:5,fill:COBALT}],a:0},
+      {matrix:[{sides:3,rot:0,fill:LIME},{sides:3,rot:60,fill:LIME},{sides:3,rot:120,fill:LIME}],opts:[{sides:3,rot:180,fill:LIME},{sides:3,rot:120,fill:LIME},{sides:3,rot:240,fill:COBALT},{sides:4,rot:180,fill:LIME}],a:0},
+      {matrix:[{sides:5,dots:0},{sides:5,dots:1},{sides:5,dots:2}],opts:[{sides:5,dots:3},{sides:5,dots:2},{sides:6,dots:3},{sides:5,dots:4}],a:0},
+      {matrix:[{sides:6,rot:0},{sides:6,rot:30},{sides:6,rot:60}],opts:[{sides:6,rot:90},{sides:6,rot:60},{sides:6,rot:30},{sides:5,rot:90}],a:0},
+      {matrix:[{sides:0},{sides:3},{sides:4}],opts:[{sides:5},{sides:0},{sides:6},{sides:3}],a:0}
+    ]
+  },
+  {
+    id:'logic', no:'02', jp:'数列', cls:'accent', title:'Числовые ряды', tag:'логика и закономерности',
+    desc:'Цифры сидят в ряд и молчат про свой закон. Выведите их на чистую воду.',
+    meta:['6 ВОПРОСОВ','~3 МИН'],
+    questions:[
+      {series:[2,4,8,16],opts:['24','32','20','30'],a:1},
+      {series:[3,5,9,17],opts:['33','29','31','35'],a:0},
+      {series:[1,1,2,3,5,8],opts:['11','12','13','14'],a:2},
+      {series:[100,90,81,73],opts:['64','65','66','67'],a:2},
+      {series:[4,9,19,39],opts:['59','69','79','89'],a:2},
+      {series:[7,14,28,56],opts:['98','104','112','84'],a:2}
+    ]
+  },
+  {
+    id:'verbal', no:'03', jp:'言葉', cls:'accent2', title:'Вербальные аналогии', tag:'язык и абстракция',
+    desc:'Слова держатся парами, как пассажиры в ночном трамвае. Найдите, кто с кем.',
+    meta:['6 ВОПРОСОВ','~3 МИН'],
+    questions:[
+      {q:'Книга : Читать = Нота : ?',opts:['Писать','Играть','Слушать','Петь'],a:1},
+      {q:'Врач : Больница = Учитель : ?',opts:['Учебник','Урок','Класс','Школа'],a:3},
+      {q:'Горячий : Холодный = Светлый : ?',opts:['Тёплый','Мягкий','Яркий','Тёмный'],a:3},
+      {q:'Птица : Гнездо = Лев : ?',opts:['Прайд','Клетка','Логово','Саванна'],a:2},
+      {q:'Нож : Резать = Молоток : ?',opts:['Гвоздь','Бить','Ковать','Вбивать'],a:1},
+      {q:'Рука : Перчатка = Нога : ?',opts:['Носок','Шнурок','Брюки','Ботинок'],a:3}
+    ]
+  },
+  {
+    id:'reflex', no:'04', jp:'反射', cls:'', title:'Рефлекс + Память', tag:'canvas-стенд',
+    desc:'Сначала лаймовая лампа проверит нервы, потом сетка — память. Генеративный стенд.',
+    meta:['2 СТЕНДА','~2 МИН'], special:'reflex'
+  }
+];
+
+/* ================= NAV ================= */
+const views={home:'v-home',run:'v-run',res:'v-res',arch:'v-arch'};
+function go(name){
+  Object.values(views).forEach(id=>document.getElementById(id).classList.remove('on'));
+  document.getElementById(views[name]).classList.add('on');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name||(name==='run'&&b.dataset.go==='home')||(name==='res'&&b.dataset.go==='home')));
+  scrollTo(0,0);
+}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ================= CATALOG ================= */
+const cat=document.getElementById('catalog');
+TESTS.forEach(t=>{
+  const d=document.createElement('div');
+  d.className='card '+t.cls;
+  d.innerHTML=`<div class="no">${t.no}</div><div class="jp-tag">${t.jp} · ${t.tag}</div>
+    <h2>${t.title}</h2><p>${t.desc}</p>
+    <div class="meta">${t.meta.map(m=>'<b>'+m+'</b>').join('')}</div>
+    <button class="key" data-mag>Начать ▸</button>`;
+  d.querySelector('button').onclick=()=>startTest(t);
+  cat.appendChild(d);
+});
+
+/* ================= RUNNER ================= */
+let R=null; // run state
+let timerInt=null;
+function startTest(t){
+  R={t,idx:0,score:0,answers:[],orders:[],start:Date.now(),picked:null,special:t.special||null};
+  if(timerInt)clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    const s=Math.floor((Date.now()-R.start)/1000);
+    document.getElementById('qTimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },1000);
+  go('run');
+  scrollTo(0,0);
+  /* стенд на canvas: кнопка «Далее» от прошлого теста не должна оставаться на экране */
+  document.getElementById('qNext').style.display='none';
+  if(R.special==='reflex'){runReflexIntro();}
+  else renderQ();
+}
+function qTotal(){return R.t.questions.length;}
+/* порядок вариантов перемешивается один раз на вопрос; правильный ответ ищем по исходному индексу */
+function shuffledOpts(q){
+  const idx=q.opts.map((_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const tmp=idx[i];idx[i]=idx[j];idx[j]=tmp;}
+  return idx;
+}
+function renderQ(){
+  const q=R.t.questions[R.idx];
+  const order=R.orders[R.idx]||(R.orders[R.idx]=shuffledOpts(q));
+  document.getElementById('qStage').style.display='none';
+  document.getElementById('qOpts').style.display='grid';
+  document.getElementById('qIdx').textContent=String(R.idx+1).padStart(2,'0');
+  document.getElementById('qBar').style.width=(R.idx/qTotal()*100)+'%';
+  document.getElementById('qTitle').textContent=R.t.title;
+  const body=document.getElementById('qBody'),opts=document.getElementById('qOpts'),next=document.getElementById('qNext');
+  opts.innerHTML='';next.style.display='none';R.picked=null;
+  if(q.matrix){
+    body.innerHTML='<div class="matrix-row">'+q.matrix.map(s=>'<div class="cell">'+shapeSVG(s)+'</div>').join('<div class="matrix-arrow">→</div>')+'<div class="matrix-arrow">→</div><div class="cell" style="border-style:dashed">?</div></div>';
+    order.forEach((oi,i)=>{const o=q.opts[oi];
+      const b=document.createElement('button');b.className='opt';b.dataset.mag='';
+      b.innerHTML=shapeSVG(o,54)+'<span style="margin-left:12px">Вариант '+(i+1)+'</span>';
+      b.onclick=()=>pick(oi,b);opts.appendChild(b);
+    });
+  }else if(q.series){
+    body.innerHTML='<div class="ser">'+q.series.map(n=>'<s>'+n+'</s>').join('<span>→</span>')+'<span>→</span><em>?</em></div>';
+    order.forEach((oi,i)=>{const o=q.opts[oi];
+      const b=document.createElement('button');b.className='opt';b.dataset.mag='';b.textContent=o;
+      b.onclick=()=>pick(oi,b);opts.appendChild(b);
+    });
+  }else{
+    body.innerHTML='<div class="ser" style="font-size:22px">'+q.q+'</div>';
+    order.forEach((oi,i)=>{const o=q.opts[oi];
+      const b=document.createElement('button');b.className='opt';b.dataset.mag='';b.textContent=o;
+      b.onclick=()=>pick(oi,b);opts.appendChild(b);
+    });
+  }
+}
+function pick(i,btn){
+  R.picked=i;
+  document.querySelectorAll('.opt').forEach(b=>b.classList.remove('picked'));
+  btn.classList.add('picked');
+  const next=document.getElementById('qNext');next.style.display='block';next.textContent=R.idx===qTotal()-1?'Завершить протокол ✓':'Далее →';
+  next.scrollIntoView({block:'nearest',behavior:'auto'});
+  next.onclick=()=>{    if(R.picked===R.t.questions[R.idx].a)R.score++;
+    R.answers.push(R.picked);
+    R.idx++;
+  if(R.idx>=qTotal())finishChoice();
+  else {renderQ(); scrollTo(0,0);}
+  };
+}
+function finishChoice(){
+  clearInterval(timerInt);
+  const ratio=R.score/qTotal();
+  saveRun(R.t.id,R.t.title,ratio);
+  showResult(R.t.title,{[R.t.id]:ratio});
+}
+
+/* ================= REFLEX + MEMORY (single canvas element) ================= */
+const cv=document.getElementById('cv'),cx2=cv.getContext('2d'),hud=document.getElementById('cvHud');
+let RX={phase:'intro',round:0,times:[],memRounds:[],t0:0,timeout:null,mem:null};
+function cDraw(cb){cx2.fillStyle=INK;cx2.fillRect(0,0,480,320);cb&&cb();}
+function bigText(txt,sub){
+  cDraw();cx2.fillStyle=LIME;cx2.font='900 44px Anton, sans-serif';cx2.textAlign='center';
+  cx2.fillText(txt,240,150);
+  cx2.fillStyle='#F1EBDC';cx2.font='700 14px "IBM Plex Mono",monospace';
+  cx2.fillText(sub||'',240,190);
+}
+function runReflexIntro(){
+  document.getElementById('qOpts').style.display='none';
+  document.getElementById('qStage').style.display='block';
+  document.getElementById('qBody').style.display='none';
+  document.getElementById('qIdx').textContent='01';
+  document.getElementById('qBar').style.width='0%';
+  document.getElementById('qTitle').textContent='Стенд 1 — рефлекс';
+  RX={phase:'intro',round:0,times:[],memRounds:[],t0:0,timeout:null,mem:null};
+  bigText('СТЕНД 1','нажмите, когда экран станет лаймовым · 5 раундов');
+  hud.textContent='ЖМИТЕ ЭКРАН ЧТОБЫ НАЧАТЬ';
+  cv.onclick=reflexStart;
+}
+function reflexStart(){
+  if(RX.phase==='intro'){RX.phase='wait';RX.round=0;nextWait();return;}
+  if(RX.phase==='wait'){ // false start
+    clearTimeout(RX.timeout);RX.times.push(600);
+    bigText('ФОЛЬСТАРТ','штраф 600 мс');
+    RX.phase='between';
+    setTimeout(()=>{if(RX.round<5){RX.phase='wait';nextWait();}else reflexDone();},900);
+    return;
+  }
+  if(RX.phase==='go'){
+    RX.times.push(Date.now()-RX.t0);RX.phase='between';
+    RX.round++;
+    if(RX.round>=5){bigText('ГОТОВО','среднее: '+med(RX.times)+' мс');setTimeout(reflexDone,900);}
+    else{bigText(RX.times[RX.times.length-1]+' МС','раунд '+(RX.round+1)+' из 5');setTimeout(()=>{RX.phase='wait';nextWait();},800);}
+    return;
+  }
+}
+function nextWait(){
+  bigText('ЖДИ...','');
+  hud.textContent='РАУНД '+(RX.round+1)+'/5';
+  RX.timeout=setTimeout(()=>{
+    RX.phase='go';RX.t0=Date.now();
+    cDraw(()=>{cx2.fillStyle=LIME;cx2.fillRect(0,0,480,320);
+      cx2.fillStyle=INK;cx2.font='900 60px Anton, sans-serif';cx2.textAlign='center';cx2.fillText('ЖМИ!',240,180);});
+  },1200+Math.random()*2600);
+}
+function med(a){a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length/2)];}
+function reflexDone(){
+  RX.phase='mem-intro';
+  document.getElementById('qTitle').textContent='Стенд 2 — память';
+  document.getElementById('qIdx').textContent='02';
+  bigText('СТЕНД 2','запомните лаймовые клетки · 3 раунда');
+  hud.textContent='НАЖМИТЕ ДЛЯ СТАРТА';
+  cv.onclick=e=>memStart(e);
+}
+/* memory grid */
+function memStart(ev){
+  if(RX.phase==='mem-intro'){RX.phase='mem-show';RX.memRounds=[];RX.memRound=0;memShow();return;}
+  if(RX.phase==='mem-between'){RX.phase='mem-show';memShow();return;}
+  if(RX.phase==='mem-input'){memTap(ev);}
+}
+function memShow(){
+  const need=4+RX.memRound;
+  const cells=[];while(cells.length<need){const c=Math.floor(Math.random()*16);if(!cells.includes(c))cells.push(c);}
+  RX.mem={cells,need,picked:[]};
+  const CS=64,O=48;
+  cDraw(()=>{
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){cx2.strokeStyle='#F1EBDC';cx2.lineWidth=2;cx2.strokeRect(O+c*CS,40+r*CS,CS-6,CS-6);}
+    cells.forEach(c=>{cx2.fillStyle=LIME;cx2.fillRect(O+(c%4)*CS+3,40+Math.floor(c/4)*CS+3,CS-12,CS-12);});
+  });
+  hud.textContent='ЗАПОМИНАЙТЕ...';
+  setTimeout(()=>{memInput();},900+RX.memRound*200);
+}
+function memInput(){
+  RX.phase='mem-input';
+  const CS=64,O=48;
+  cDraw(()=>{cx2.strokeStyle='#F1EBDC';cx2.lineWidth=2;
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){cx2.strokeRect(O+c*CS,40+r*CS,CS-6,CS-6);}});
+  hud.textContent='ПОВТОРИТЕ: '+RX.mem.need+' КЛЕТОК';
+}
+function memTap(ev){
+  const rect=cv.getBoundingClientRect();
+  const x=(ev.clientX-rect.left)*(480/rect.width),y=(ev.clientY-rect.top)*(320/rect.height);
+  const CS=64,O=48,c=Math.floor((x-O)/CS),r=Math.floor((y-40)/CS);
+  if(c<0||c>3||r<0||r>3)return;
+  const idx=r*4+c;
+  if(RX.mem.picked.includes(idx))return;
+  RX.mem.picked.push(idx);
+  const hit=RX.mem.cells.includes(idx);
+  cx2.fillStyle=hit?LIME:'#FF3D00';
+  cx2.fillRect(O+c*CS+3,40+r*CS+3,CS-12,CS-12);
+  if(RX.mem.picked.length>=RX.mem.need){
+    const ok=RX.mem.picked.filter(p=>RX.mem.cells.includes(p)).length;
+    RX.memRounds.push(ok/RX.mem.need);
+    RX.memRound++;
+    if(RX.memRound>=3){memDone();}
+    else{RX.phase='mem-between';bigText('РАУНД '+(RX.memRound+1),'точность '+(ok/RX.mem.need*100).toFixed(0)+'%');hud.textContent='НАЖМИТЕ ДАЛЕЕ';}
+  }
+}
+function memDone(){
+  const acc=RX.memRounds.reduce((a,b)=>a+b,0)/3;
+  const ms=med(RX.times);
+  const refScore=Math.max(0,Math.min(100,Math.round((600-ms)/(600-150)*70+acc*30)));
+  clearInterval(timerInt);
+  document.getElementById('qBody').style.display='';
+  saveRun('reflex','Рефлекс + Память',refScore/100);
+  showResult('Рефлекс + Память',{reflex:refScore/100});
+  cv.onclick=null;
+}
+
+/* ================= RESULT / ANALYSIS CENTER ================= */
+function norm(x){return Math.max(0,Math.min(100,Math.round(x*100)));}
+function estimateIQ(parts){
+  const vals=Object.values(parts);
+  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  return Math.max(70,Math.min(145,Math.round(100+(avg-0.55)*100)));
+}
+function verdictFor(parts,iq){
+  const top=Object.entries(parts).sort((a,b)=>b[1]-a[1])[0][0];
+  const low=Object.entries(parts).sort((a,b)=>a[1]-b[1])[0][0];
+  const NAMES={matrix:'ПРОСТРАНСТВЕННОЕ ЗРЕНИЕ',logic:'ХОЛОДНАЯ ЛОГИКА',verbal:'ВЕРБАЛЬНЫЙ НЮХ',reflex:'НЕРВЫ И ЯЧЕЙКИ ПАМЯТИ'};
+  const base = iq>=125?'РЕЗЕЦ, А НЕ КАРАНДАШ':iq>=110?'ОСТРЫЙ ИНСТРУМЕНТ':iq>=95?'РОВНЫЙ ХОД':'ТЁПЛЫЙ СТАРТ';
+  if(top===low) return base+' · '+NAMES[top]+' — ЕДИНСТВЕННЫЙ СВИДЕТЕЛЬ ЭТОЙ НОЧИ';
+  return base+' · СИЛА: '+NAMES[top]+' · ТОЧКА РОСТА: '+NAMES[low];
+}
+function showResult(title,parts){
+  const iq=estimateIQ(parts);
+  document.getElementById('rIQ').textContent=iq;
+  document.getElementById('rVerdict').textContent=verdictFor(parts,iq);
+  document.getElementById('rNote').textContent='Протокол «'+title+'». Оценка журнальная: срез в один вечер, а не приговор. Повтор через неделю честнее — смотрите архив.';
+  const NAMES={matrix:'Матрицы',logic:'Логика',verbal:'Вербал',reflex:'Рефлекс'};
+  const bars=document.getElementById('rBars');bars.innerHTML='';
+  Object.entries(parts).forEach(([k,v])=>{
+    const row=document.createElement('div');row.className='pbar';
+    row.innerHTML='<span class="nm">'+NAMES[k]+'</span><span class="tr"><i style="width:'+norm(v)+'%"></i></span><span class="vl">'+norm(v)+'</span>';
+    bars.appendChild(row);
+  });
+  const btn=document.getElementById('rTg');
+  const shareText='Мой IQ в «Интеллект-Центре 07»: '+iq+' — '+document.getElementById('rVerdict').textContent;
+  if(tg){btn.style.display='inline-block';btn.onclick=()=>{
+    /* sendData работает только с кнопки клавиатуры бота, поэтому делимся ссылкой — она работает отовсюду */
+    try{tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent(shareText));}
+    catch(e){try{tg.sendData(JSON.stringify({iq,parts,title}));}catch(e2){}}
+  };}
+  go('res');
+}
+document.getElementById('rAgain').onclick=()=>go('home');
+document.getElementById('rHome').onclick=()=>go('home');
+
+/* ================= ARCHIVE ================= */
+function saveRun(id,title,ratio){
+  const a=JSON.parse(localStorage.getItem('iqc_runs')||'[]');
+  a.push({d:Date.now(),id,title,r:Math.round(ratio*100)});
+  localStorage.setItem('iqc_runs',JSON.stringify(a.slice(-30)));
+  renderArch();
+}
+function renderArch(){
+  const body=document.getElementById('archBody');
+  const a=JSON.parse(localStorage.getItem('iqc_runs')||'[]');
+  if(!a.length){body.innerHTML='<div class="arch-empty">Архив пуст. Ночная смена только открылась — пройдите первый протокол, и здесь появится динамика.</div>';return;}
+  const last=a.slice(-8);
+  const cols=last.map(r=>'<div class="col"><b>'+r.r+'</b><i style="height:'+Math.max(8,r.r)+'%"></i></div>').join('');
+  const labs=last.map(r=>{const d=new Date(r.d);return '<span>'+String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'</span>';}).join('');
+  body.innerHTML='<div class="cols">'+cols+'</div><div class="col-lab">'+labs+'</div>'+
+    '<div class="arch-list">'+a.slice(-5).reverse().map(r=>'<div class="row"><span>'+r.title+'</span><span>'+r.r+'/100 · '+new Date(r.d).toLocaleDateString('ru-RU')+'</span></div>').join('')+'</div>';
+}
+renderArch();
+
+/* Плашка хостинга («Created by …») перекрывает нижнюю навигацию — поднимаем навигацию над ней */
+(function(){
+  function isOurs(el){
+    if(el.id==='curDot'||el.id==='curRing')return true;
+    var c=(el.className||'').toString();
+    return /(^|\s)(ticker|nav|cur-dot|cur-ring)(\s|$)/.test(c);
+  }
+  function check(){
+    var badge=false;
+    var all=document.body.children;
+    for(var i=0;i<all.length;i++){
+      var el=all[i];
+      if(isOurs(el))continue;
+      if(getComputedStyle(el).position!=='fixed')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height>10&&r.bottom>innerHeight-30&&r.top>innerHeight-150)badge=true;
+    }
+    document.body.classList.toggle('host-badge',badge);
+  }
+  try{new MutationObserver(check).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  check();setInterval(check,2000);
+})();
+</script>
+<!-- Витрина: общий модуль и тонкая связка. Грузится после игры, чтобы обернуть её startTest/showResult -->
+<script src="../hub/hub.js"></script>
+<script src="../hub/hub-iq.js"></script>
+</body>
+</html>

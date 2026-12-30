@@ -22,18 +22,25 @@
 
   function gameCard(g) {
     var info = Hub.CONFIG.games[g];
+    var scored = info.scored !== false;
     var best = Hub.best(g);
-    var challenge = best > 0
-      ? '<button class="btn btn-ghost" type="button" data-act="challenge" data-game="' + g + '">Бросить вызов</button>'
-      : '<button class="btn btn-ghost" type="button" disabled>Бросить вызов</button>';
-    var note = best > 0 ? '' : '<p class="note">Вызов отправляется вместе с твоим рекордом — сначала сыграй.</p>';
+    var stat = scored
+      ? `<div class="stat"><span class="stat-label">Личный рекорд</span><b class="stat-val">${best}</b></div>`
+      : '';
+    var challenge = !scored ? ''
+      : best > 0
+        ? '<button class="btn btn-ghost" type="button" data-act="challenge" data-game="' + g + '">Бросить вызов</button>'
+        : '<button class="btn btn-ghost" type="button" disabled>Бросить вызов</button>';
+    var note = !scored
+      ? '<p class="note">Игра без очков: рекорды, задания, турнир и вызовы к ней не подключены.</p>'
+      : best > 0 ? '' : '<p class="note">Вызов отправляется вместе с твоим рекордом — сначала сыграй.</p>';
     // Название игры уже нарисовано на картинке — отдельный заголовок не нужен.
     return `
       <article class="card" aria-label="${esc(info.title)}">
         <img class="game-art" src="${esc(info.art)}" alt="">
         <div class="game-body">
           <p class="card-text">${esc(info.desc)}</p>
-          <div class="stat"><span class="stat-label">Личный рекорд</span><b class="stat-val">${best}</b></div>
+          ${stat}
           <div class="row">
             <a class="btn btn-main" href="${esc(Hub.link(info.path))}">Играть</a>
             ${challenge}
@@ -100,6 +107,8 @@
 
   function tourCard(g) {
     var info = Hub.CONFIG.games[g];
+    // Игры без очков и без медалей в турнире не участвуют — карточку не рисуем.
+    if (info.scored === false || !info.medals || !info.medals.length) return '';
     var t = Hub.tour(g);
     var prizes = Hub.CONFIG.medalPrizes;
     var medals = info.medals.map(function (need, i) {
@@ -253,6 +262,14 @@
   /* ===================== Запуск ===================== */
 
   Hub.initTelegram();
+
+  // Витрину открыли по ссылке-вызову (startapp=d-i-120-Имя) — сразу ведём в нужную игру.
+  var duelStart = Hub.duelStart();
+  if (duelStart) {
+    Hub.go(Hub.CONFIG.games[duelStart.game].path + '?duel=' + encodeURIComponent(duelStart.code));
+    return;
+  }
+
   Hub.ready(render);
 
   // Раз в секунду обновляем таймеры; когда энергии стало больше — перерисовываем всё.
