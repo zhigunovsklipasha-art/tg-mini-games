@@ -7,6 +7,19 @@
   <link rel="icon" href="data:,">
   <title>Игры — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    // Прямая ссылка t.me/бот?startapp=iq открывает тест «Интеллект-Центр 07».
+    (function () {
+      var v = '';
+      try { v = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.start_param) || ''; } catch (e) { v = ''; }
+      if (!v) { try { v = new URLSearchParams(location.search).get('tgWebAppStartParam') || ''; } catch (e) { v = ''; } }
+      if (!v) {
+        var m = /tgWebAppStartParam=([^&]+)/.exec(location.hash || '');
+        if (m) { try { v = decodeURIComponent(m[1]); } catch (e) { v = m[1]; } }
+      }
+      if (v === 'iq') { location.replace('https://iq-center-07.space.mcode.io/'); }
+    })();
+  </script>
   <link rel="stylesheet" href="hub/hub.css">
 </head>
 <body class="hub-page">
